@@ -10,9 +10,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // ── Config ────────────────────────────────────────────────
-// Credenciales en config.php, UN NIVEL ARRIBA de public_html
-// (fuera del directorio del deploy de Git, así no se borra en cada push)
-require __DIR__ . '/../config.php';
+// Credenciales en config.php de ESTE sitio: va en la carpeta del sitio (config.php está en
+// .gitignore, así que git pull no lo pisa). Si no existe, se busca un nivel arriba.
+// Nunca se usa el config.php de otro sitio de la cuenta.
+$configFile = is_file(__DIR__ . '/config.php') ? __DIR__ . '/config.php' : __DIR__ . '/../config.php';
+require $configFile;
 
 $SMTP_HOST        = SMTP_HOST;
 $SMTP_PORT        = SMTP_PORT;
@@ -515,8 +517,7 @@ if ($result['ok']) {
         );
         if (!$crmResult['ok']) {
             // Log de fallback: registro completo en JSON Lines para reprocesar después.
-            // Vive junto a config.php, fuera de public_html (no lo borra el deploy
-            // ni es accesible desde la web).
+            // Se guarda un nivel arriba de la carpeta del sitio (fuera de la web, no lo borra el deploy).
             $fallbackEntry = json_encode([
                 'ref'        => $refId,
                 'fecha'      => date('Y-m-d H:i:s'),
@@ -533,7 +534,7 @@ if ($result['ok']) {
                 'message'    => $message,
                 'tech'       => $techText,
             ], JSON_UNESCAPED_UNICODE);
-            file_put_contents(__DIR__ . '/../crm-fallback.log', $fallbackEntry . "\n", FILE_APPEND | LOCK_EX);
+            file_put_contents(__DIR__ . '/../adoromeusclientes-crm-fallback.log', $fallbackEntry . "\n", FILE_APPEND | LOCK_EX);
             error_log('AMC vtiger error: ' . ($crmResult['err'] ?? ''));
         }
     }
